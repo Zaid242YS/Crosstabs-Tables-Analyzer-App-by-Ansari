@@ -1,0 +1,702 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cross-Tabulation Analyzer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+        }
+        
+        h1 {
+            color: #2d3748;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .input-section {
+            background: #f7fafc;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        
+        .dimension-inputs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        label {
+            font-weight: 500;
+            color: #4a5568;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        
+        input[type="number"], input[type="text"] {
+            padding: 10px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        input[type="number"]:focus, input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .data-entry {
+            margin-top: 20px;
+        }
+        
+        .table-input {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 15px;
+        }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        .data-table th {
+            background: #667eea;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-weight: 600;
+        }
+        
+        .data-table td {
+            padding: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .data-table input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            text-align: center;
+        }
+        
+        .results-section {
+            margin-top: 30px;
+        }
+        
+        .stat-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .stat-table th {
+            background: #2d3748;
+            color: white;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .stat-table td {
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+        }
+        
+        .stat-table tr:nth-child(even) {
+            background: #f7fafc;
+        }
+        
+        .stat-table tr:hover {
+            background: #edf2f7;
+        }
+        
+        .crosstab-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: 13px;
+        }
+        
+        .crosstab-table th {
+            background: #4a5568;
+            color: white;
+            padding: 10px;
+            text-align: center;
+            font-weight: 600;
+            border: 1px solid #2d3748;
+        }
+        
+        .crosstab-table td {
+            padding: 8px;
+            border: 1px solid #cbd5e0;
+            text-align: center;
+        }
+        
+        .crosstab-table .row-header {
+            background: #edf2f7;
+            font-weight: 600;
+            text-align: left;
+            padding-left: 15px;
+        }
+        
+        .crosstab-table .total-row {
+            background: #e2e8f0;
+            font-weight: 600;
+        }
+        
+        .cell-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        
+        .count {
+            font-weight: 600;
+            font-size: 15px;
+        }
+        
+        .percentage {
+            font-size: 11px;
+            color: #718096;
+        }
+        
+        .significance {
+            color: #e53e3e;
+            font-weight: 600;
+        }
+        
+        .note {
+            font-size: 12px;
+            color: #718096;
+            font-style: italic;
+            margin-top: 5px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+        
+        .alert-info {
+            background: #bee3f8;
+            color: #2c5282;
+            border: 1px solid #90cdf4;
+        }
+        
+        .alert-warning {
+            background: #feebc8;
+            color: #7c2d12;
+            border: 1px solid #fbd38d;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Cross-Tabulation Statistical Analyzer</h1>
+        <p class="subtitle">SPSS-Style Contingency Table Analysis with Complete Statistical Output</p>
+        
+        <div class="input-section">
+            <h2 class="section-title">Step 1: Define Table Dimensions</h2>
+            <div class="dimension-inputs">
+                <div class="input-group">
+                    <label for="rows">Number of Rows:</label>
+                    <input type="number" id="rows" min="2" max="10" value="2">
+                </div>
+                <div class="input-group">
+                    <label for="cols">Number of Columns:</label>
+                    <input type="number" id="cols" min="2" max="10" value="2">
+                </div>
+            </div>
+            <button onclick="generateTable()">Generate Data Entry Table</button>
+            
+            <div id="dataEntry" class="data-entry hidden">
+                <h2 class="section-title">Step 2: Enter Category Labels and Frequencies</h2>
+                <div class="table-input" id="tableInput"></div>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="analyzeData()">Analyze Cross-Tabulation</button>
+                    <button onclick="clearData()" style="background: linear-gradient(135deg, #e53e3e 0%, #c53030 100%);">Clear All Data</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="results" class="results-section hidden"></div>
+    </div>
+
+    <script>
+        let tableData = [];
+        let rowLabels = [];
+        let colLabels = [];
+        
+        function generateTable() {
+            const rows = parseInt(document.getElementById('rows').value);
+            const cols = parseInt(document.getElementById('cols').value);
+            
+            let html = '<table class="data-table">';
+            html += '<tr><th></th>';
+            
+            for (let c = 0; c < cols; c++) {
+                html += `<th><input type="text" id="colLabel${c}" placeholder="Column ${c+1}" value="Column ${c+1}"></th>`;
+            }
+            html += '</tr>';
+            
+            for (let r = 0; r < rows; r++) {
+                html += '<tr>';
+                html += `<td><input type="text" id="rowLabel${r}" placeholder="Row ${r+1}" value="Row ${r+1}"></td>`;
+                for (let c = 0; c < cols; c++) {
+                    html += `<td><input type="number" id="cell_${r}_${c}" min="0" value="0"></td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</table>';
+            
+            document.getElementById('tableInput').innerHTML = html;
+            document.getElementById('dataEntry').classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+        }
+        
+        function clearData() {
+            const rows = parseInt(document.getElementById('rows').value);
+            const cols = parseInt(document.getElementById('cols').value);
+            
+            // Clear all frequency cells
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cell = document.getElementById(`cell_${r}_${c}`);
+                    if (cell) cell.value = '0';
+                }
+            }
+            
+            // Clear results section
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('results').innerHTML = '';
+        }
+        
+        function analyzeData() {
+            const rows = parseInt(document.getElementById('rows').value);
+            const cols = parseInt(document.getElementById('cols').value);
+            
+            tableData = [];
+            rowLabels = [];
+            colLabels = [];
+            
+            for (let r = 0; r < rows; r++) {
+                rowLabels.push(document.getElementById(`rowLabel${r}`).value);
+                tableData[r] = [];
+                for (let c = 0; c < cols; c++) {
+                    if (r === 0) {
+                        colLabels.push(document.getElementById(`colLabel${c}`).value);
+                    }
+                    tableData[r][c] = parseInt(document.getElementById(`cell_${r}_${c}`).value) || 0;
+                }
+            }
+            
+            displayResults(rows, cols);
+        }
+        
+        function displayResults(rows, cols) {
+            let html = '<h2 class="section-title">Cross-Tabulation Results</h2>';
+            
+            // Calculate totals
+            const rowTotals = tableData.map(row => row.reduce((a, b) => a + b, 0));
+            const colTotals = [];
+            for (let c = 0; c < cols; c++) {
+                colTotals[c] = tableData.reduce((sum, row) => sum + row[c], 0);
+            }
+            const grandTotal = rowTotals.reduce((a, b) => a + b, 0);
+            
+            if (grandTotal === 0) {
+                html += '<div class="alert alert-warning">Please enter frequency values greater than zero.</div>';
+                document.getElementById('results').innerHTML = html;
+                document.getElementById('results').classList.remove('hidden');
+                return;
+            }
+            
+            // Observed Frequencies Table
+            html += '<h3 class="section-title">Observed Frequencies</h3>';
+            html += '<table class="crosstab-table"><tr><th></th>';
+            colLabels.forEach(label => html += `<th>${label}</th>`);
+            html += '<th>Total</th></tr>';
+            
+            for (let r = 0; r < rows; r++) {
+                html += `<tr><td class="row-header">${rowLabels[r]}</td>`;
+                for (let c = 0; c < cols; c++) {
+                    const count = tableData[r][c];
+                    const rowPct = ((count / rowTotals[r]) * 100).toFixed(1);
+                    const colPct = ((count / colTotals[c]) * 100).toFixed(1);
+                    const totalPct = ((count / grandTotal) * 100).toFixed(1);
+                    
+                    html += `<td><div class="cell-content">
+                        <span class="count">${count}</span>
+                        <span class="percentage">Row: ${rowPct}%</span>
+                        <span class="percentage">Col: ${colPct}%</span>
+                        <span class="percentage">Total: ${totalPct}%</span>
+                    </div></td>`;
+                }
+                html += `<td class="total-row">${rowTotals[r]}</td></tr>`;
+            }
+            
+            html += '<tr class="total-row"><td class="row-header">Total</td>';
+            colTotals.forEach(total => html += `<td>${total}</td>`);
+            html += `<td>${grandTotal}</td></tr></table>`;
+            
+            // Expected Frequencies
+            const expected = [];
+            for (let r = 0; r < rows; r++) {
+                expected[r] = [];
+                for (let c = 0; c < cols; c++) {
+                    expected[r][c] = (rowTotals[r] * colTotals[c]) / grandTotal;
+                }
+            }
+            
+            html += '<h3 class="section-title">Expected Frequencies</h3>';
+            html += '<table class="crosstab-table"><tr><th></th>';
+            colLabels.forEach(label => html += `<th>${label}</th>`);
+            html += '</tr>';
+            
+            for (let r = 0; r < rows; r++) {
+                html += `<tr><td class="row-header">${rowLabels[r]}</td>`;
+                for (let c = 0; c < cols; c++) {
+                    html += `<td>${expected[r][c].toFixed(2)}</td>`;
+                }
+                html += '</tr>';
+            }
+            html += '</table>';
+            
+            // Check for small cell frequencies
+            let minExpected = Math.min(...expected.flat());
+            let smallCells = expected.flat().filter(e => e < 5).length;
+            
+            if (smallCells > 0) {
+                html += `<div class="alert alert-warning">Warning: ${smallCells} cell(s) have expected frequency less than 5. Chi-square results may not be reliable.</div>`;
+            }
+            
+            // Chi-Square Test
+            let chiSquare = 0;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const diff = tableData[r][c] - expected[r][c];
+                    chiSquare += (diff * diff) / expected[r][c];
+                }
+            }
+            
+            const df = (rows - 1) * (cols - 1);
+            const pValue = chiSquarePValue(chiSquare, df);
+            
+            html += '<h3 class="section-title">Chi-Square Tests</h3>';
+            html += '<table class="stat-table">';
+            html += '<tr><th>Test</th><th>Value</th><th>df</th><th>Asymp. Sig. (2-sided)</th></tr>';
+            html += `<tr><td>Pearson Chi-Square</td><td>${chiSquare.toFixed(4)}</td><td>${df}</td><td>${pValue < 0.001 ? '<0.001' : pValue.toFixed(4)}${pValue < 0.05 ? ' <span class="significance">*</span>' : ''}</td></tr>`;
+            
+            // Likelihood Ratio
+            let likelihoodRatio = 0;
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (tableData[r][c] > 0) {
+                        likelihoodRatio += tableData[r][c] * Math.log(tableData[r][c] / expected[r][c]);
+                    }
+                }
+            }
+            likelihoodRatio *= 2;
+            const lrPValue = chiSquarePValue(likelihoodRatio, df);
+            html += `<tr><td>Likelihood Ratio</td><td>${likelihoodRatio.toFixed(4)}</td><td>${df}</td><td>${lrPValue < 0.001 ? '<0.001' : lrPValue.toFixed(4)}${lrPValue < 0.05 ? ' <span class="significance">*</span>' : ''}</td></tr>`;
+            
+            html += `<tr><td>N of Valid Cases</td><td>${grandTotal}</td><td></td><td></td></tr>`;
+            html += '</table>';
+            
+            // Fisher's Exact Test for 2x2 tables with small samples
+            if (rows === 2 && cols === 2 && (grandTotal < 20 || minExpected < 5)) {
+                const fisherP = fisherExactTest(tableData[0][0], tableData[0][1], tableData[1][0], tableData[1][1]);
+                html += '<div class="alert alert-info">Fisher\'s Exact Test (2-sided): p = ' + (fisherP < 0.001 ? '<0.001' : fisherP.toFixed(4)) + (fisherP < 0.05 ? ' <span class="significance">*</span>' : '') + '</div>';
+            }
+            
+            // Symmetric Measures
+            const phi = Math.sqrt(chiSquare / grandTotal);
+            const cramerV = Math.sqrt(chiSquare / (grandTotal * Math.min(rows - 1, cols - 1)));
+            const contingencyCoef = Math.sqrt(chiSquare / (chiSquare + grandTotal));
+            
+            html += '<h3 class="section-title">Symmetric Measures</h3>';
+            html += '<table class="stat-table">';
+            html += '<tr><th>Measure</th><th>Value</th><th>Approx. Sig.</th></tr>';
+            
+            if (rows === 2 && cols === 2) {
+                html += `<tr><td>Phi</td><td>${phi.toFixed(4)}</td><td>${pValue < 0.001 ? '<0.001' : pValue.toFixed(4)}</td></tr>`;
+            }
+            html += `<tr><td>Cramer's V</td><td>${cramerV.toFixed(4)}</td><td>${pValue < 0.001 ? '<0.001' : pValue.toFixed(4)}</td></tr>`;
+            html += `<tr><td>Contingency Coefficient</td><td>${contingencyCoef.toFixed(4)}</td><td>${pValue < 0.001 ? '<0.001' : pValue.toFixed(4)}</td></tr>`;
+            html += `<tr><td>N of Valid Cases</td><td>${grandTotal}</td><td></td></tr>`;
+            html += '</table>';
+            
+            // Lambda (Nominal)
+            const lambdaStats = calculateLambda(tableData, rowTotals, colTotals, grandTotal);
+            html += '<h3 class="section-title">Directional Measures (Lambda)</h3>';
+            html += '<table class="stat-table">';
+            html += '<tr><th>Measure</th><th>Value</th><th>Asymp. Std. Error</th><th>Approx. T</th></tr>';
+            html += `<tr><td>Lambda (Symmetric)</td><td>${lambdaStats.symmetric.toFixed(4)}</td><td>${lambdaStats.ase.toFixed(4)}</td><td>${lambdaStats.approxT.toFixed(4)}</td></tr>`;
+            html += `<tr><td>Lambda (Row dependent)</td><td>${lambdaStats.rowDependent.toFixed(4)}</td><td>-</td><td>-</td></tr>`;
+            html += `<tr><td>Lambda (Column dependent)</td><td>${lambdaStats.colDependent.toFixed(4)}</td><td>-</td><td>-</td></tr>`;
+            html += '</table>';
+            
+            // Gamma and Tau-b (Ordinal)
+            const ordinalStats = calculateOrdinalMeasures(tableData, rows, cols);
+            html += '<h3 class="section-title">Ordinal Measures</h3>';
+            html += '<table class="stat-table">';
+            html += '<tr><th>Measure</th><th>Value</th><th>Asymp. Std. Error</th><th>Approx. T</th></tr>';
+            html += `<tr><td>Gamma</td><td>${ordinalStats.gamma.toFixed(4)}</td><td>${ordinalStats.gammaASE.toFixed(4)}</td><td>${ordinalStats.gammaT.toFixed(4)}</td></tr>`;
+            html += `<tr><td>Kendall's tau-b</td><td>${ordinalStats.tauB.toFixed(4)}</td><td>${ordinalStats.tauBASE.toFixed(4)}</td><td>${ordinalStats.tauBT.toFixed(4)}</td></tr>`;
+            html += `<tr><td>N of Valid Cases</td><td>${grandTotal}</td><td></td><td></td></tr>`;
+            html += '</table>';
+            
+            html += '<p class="note">* Significant at p < 0.05</p>';
+            
+            document.getElementById('results').innerHTML = html;
+            document.getElementById('results').classList.remove('hidden');
+        }
+        
+        function chiSquarePValue(chiSq, df) {
+            return 1 - gammaLowerIncomplete(df/2, chiSq/2);
+        }
+        
+        function gammaLowerIncomplete(s, x) {
+            if (x <= 0) return 0;
+            if (x > 200) return 1;
+            
+            let sum = 0;
+            let term = 1;
+            for (let k = 0; k < 100; k++) {
+                if (k > 0) term *= x / (s + k);
+                sum += term;
+                if (Math.abs(term) < 1e-10) break;
+            }
+            return sum * Math.exp(-x) * Math.pow(x, s) / gamma(s);
+        }
+        
+        function gamma(z) {
+            const g = 7;
+            const C = [0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+                       771.32342877765313, -176.61502916214059, 12.507343278686905,
+                       -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+            
+            if (z < 0.5) {
+                return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
+            }
+            
+            z -= 1;
+            let x = C[0];
+            for (let i = 1; i < g + 2; i++) {
+                x += C[i] / (z + i);
+            }
+            
+            const t = z + g + 0.5;
+            return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+        }
+        
+        function fisherExactTest(a, b, c, d) {
+            const n = a + b + c + d;
+            
+            function factorial(n) {
+                if (n <= 1) return 1;
+                let result = 1;
+                for (let i = 2; i <= n; i++) result *= i;
+                return result;
+            }
+            
+            function hypergeometric(a, b, c, d) {
+                const num = factorial(a+b) * factorial(c+d) * factorial(a+c) * factorial(b+d);
+                const den = factorial(n) * factorial(a) * factorial(b) * factorial(c) * factorial(d);
+                return num / den;
+            }
+            
+            const observedProb = hypergeometric(a, b, c, d);
+            let pValue = 0;
+            
+            const minVal = Math.max(0, a + c - (c + d));
+            const maxVal = Math.min(a + b, a + c);
+            
+            for (let i = minVal; i <= maxVal; i++) {
+                const newA = i;
+                const newB = (a + b) - i;
+                const newC = (a + c) - i;
+                const newD = (c + d) - newC;
+                
+                if (newB >= 0 && newC >= 0 && newD >= 0) {
+                    const prob = hypergeometric(newA, newB, newC, newD);
+                    if (prob <= observedProb + 1e-10) {
+                        pValue += prob;
+                    }
+                }
+            }
+            
+            return Math.min(pValue, 1);
+        }
+        
+        function calculateLambda(data, rowTotals, colTotals, total) {
+            const rows = data.length;
+            const cols = data[0].length;
+            
+            const maxRow = Math.max(...rowTotals);
+            const maxCol = Math.max(...colTotals);
+            
+            let sumMaxInCols = 0;
+            for (let c = 0; c < cols; c++) {
+                let maxInCol = 0;
+                for (let r = 0; r < rows; r++) {
+                    maxInCol = Math.max(maxInCol, data[r][c]);
+                }
+                sumMaxInCols += maxInCol;
+            }
+            
+            let sumMaxInRows = 0;
+            for (let r = 0; r < rows; r++) {
+                let maxInRow = Math.max(...data[r]);
+                sumMaxInRows += maxInRow;
+            }
+            
+            const lambdaRowDep = (sumMaxInCols - maxRow) / (total - maxRow);
+            const lambdaColDep = (sumMaxInRows - maxCol) / (total - maxCol);
+            const lambdaSymmetric = ((sumMaxInCols + sumMaxInRows) - maxRow - maxCol) / (2 * total - maxRow - maxCol);
+            
+            const ase = Math.sqrt(lambdaSymmetric * (1 - lambdaSymmetric) / total);
+            const approxT = lambdaSymmetric / (ase + 1e-10);
+            
+            return {
+                symmetric: lambdaSymmetric,
+                rowDependent: lambdaRowDep,
+                colDependent: lambdaColDep,
+                ase: ase,
+                approxT: approxT
+            };
+        }
+        
+        function calculateOrdinalMeasures(data, rows, cols) {
+            let concordant = 0;
+            let discordant = 0;
+            let tiedRow = 0;
+            let tiedCol = 0;
+            
+            for (let r1 = 0; r1 < rows; r1++) {
+                for (let c1 = 0; c1 < cols; c1++) {
+                    for (let r2 = 0; r2 < rows; r2++) {
+                        for (let c2 = 0; c2 < cols; c2++) {
+                            if (r1 < r2 && c1 < c2) {
+                                concordant += data[r1][c1] * data[r2][c2];
+                            }
+                            if (r1 < r2 && c1 > c2) {
+                                discordant += data[r1][c1] * data[r2][c2];
+                            }
+                            if (r1 < r2 && c1 === c2) {
+                                tiedCol += data[r1][c1] * data[r2][c2];
+                            }
+                            if (r1 === r2 && c1 < c2) {
+                                tiedRow += data[r1][c1] * data[r2][c2];
+                            }
+                        }
+                    }
+                }
+            }
+            
+            const gamma = (concordant - discordant) / (concordant + discordant + 1e-10);
+            const n = data.flat().reduce((a, b) => a + b, 0);
+            const gammaASE = Math.sqrt((1 - gamma * gamma) / (concordant + discordant)) * Math.sqrt(n);
+            const gammaT = gamma / (gammaASE / Math.sqrt(n) + 1e-10);
+            
+            const denominator = Math.sqrt((concordant + discordant + tiedRow) * (concordant + discordant + tiedCol));
+            const tauB = (concordant - discordant) / (denominator + 1e-10);
+            const tauBASE = Math.sqrt((1 - tauB * tauB) / n);
+            const tauBT = tauB / (tauBASE + 1e-10);
+            
+            return {
+                gamma: gamma,
+                gammaASE: gammaASE,
+                gammaT: gammaT,
+                tauB: tauB,
+                tauBASE: tauBASE,
+                tauBT: tauBT
+            };
+        }
+        
+        // Initialize with default 2x2 table
+        window.onload = function() {
+            generateTable();
+        };
+    </script>
+</body>
+</html>
